@@ -1,0 +1,75 @@
+from kivy.app import App
+from kivy.uix.boxlayout import BoxLayout
+from kivy.uix.button import Button
+from kivy.uix.label import Label
+from kivy.uix.scrollview import ScrollView
+from kivy.uix.video import Video
+from kivy.uix.popup import Popup
+from kivy.uix.filechooser import FileChooserListView
+import os
+
+class KitobApp(BoxLayout):
+    def __init__(self, **kwargs):
+        super().__init__(orientation='vertical', **kwargs)
+        self.books = []
+        self.videos = []
+
+        # Сарлавҳа
+        self.add_widget(Label(text="Китобхонаи ман", size_hint=(1, 0.1)))
+
+        # Тугмаҳо
+        btn_box = BoxLayout(size_hint=(1, 0.15))
+        btn_book = Button(text="Илова кардани китоб")
+        btn_book.bind(on_press=self.add_book)
+        btn_video = Button(text="Илова кардани видео")
+        btn_video.bind(on_press=self.add_video)
+        btn_box.add_widget(btn_book)
+        btn_box.add_widget(btn_video)
+        self.add_widget(btn_box)
+
+        # Рӯйхат
+        self.list_box = BoxLayout(orientation='vertical', size_hint=(1, 0.75))
+        scroll = ScrollView()
+        scroll.add_widget(self.list_box)
+        self.add_widget(scroll)
+
+    def add_book(self, instance):
+        self.choose_file("book")
+
+    def add_video(self, instance):
+        self.choose_file("video")
+
+    def choose_file(self, kind):
+        fc = FileChooserListView(path="/sdcard")
+        popup = Popup(title="Файлро интихоб кунед", content=fc,
+                      size_hint=(0.9, 0.9))
+        fc.bind(on_submit=lambda inst, sel, touch: self.on_file(sel, kind, popup))
+        popup.open()
+
+    def on_file(self, selection, kind, popup):
+        if selection:
+            path = selection[0]
+            if kind == "book":
+                self.books.append(path)
+                self.list_box.add_widget(Button(text="📖 " + os.path.basename(path)))
+            else:
+                self.videos.append(path)
+                btn = Button(text="🎬 " + os.path.basename(path))
+                btn.bind(on_press=lambda x, p=path: self.play_video(p))
+                self.list_box.add_widget(btn)
+        popup.dismiss()
+
+    def play_video(self, path):
+        video = Video(source=path, state='play')
+        popup = Popup(title="Видео", content=video, size_hint=(0.9, 0.9))
+        popup.bind(on_dismiss=lambda x: video.state == 'stop')
+        popup.open()
+
+
+class MyApp(App):
+    def build(self):
+        return KitobApp()
+
+
+if __name__ == "__main__":
+    MyApp().run()
